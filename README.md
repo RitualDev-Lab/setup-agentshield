@@ -5,6 +5,27 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg?style=for-the-badge)](https://opensource.org/licenses/MIT)
 [![SOC 2 / DPDP Compliant](https://img.shields.io/badge/Security-Air--Gapped%20Zero--Leak-00F59B?style=for-the-badge)](https://ritualdev.in/trust)
 
+### Zero-Friction 30-Second Action Snippet
+
+```yaml
+- uses: RitualDev-Lab/setup-agentshield@v1
+```
+
+<p align="center">
+  <img src="assets/demo.gif" alt="Setup AgentShield GitHub Action Demo" width="820" />
+</p>
+
+> 7-second terminal demo (see [`assets/demo.tape`](assets/demo.tape)): Installing AgentShield in GitHub Actions to catch leaked tokens and verify sandbox policy before merge.
+
+### Hard Benchmarks: Before vs After
+
+| GitHub Actions Job | Unprotected CI Runner | With `setup-agentshield` | Defense Guarantee |
+| :--- | :---: | :---: | :---: |
+| **AI-generated PR diffs** | No secret-entropy check | **Zero-leak scan + SARIF annotation** | **0 accidental API keys merged** |
+| **Host air-gapped verification** | External telemetry risk | **`AGENTSHIELD_AIR_GAPPED=1` offline gate** | **Zero outbound runner calls** |
+| **Runner compatibility** | OS-specific shell glue | **Cross-platform (`ubuntu`, `macos`, `windows`)** | **1 action line setup** |
+
+
 Enterprise-grade Zero-Leak Secret Defense & Sandbox GitHub Action for Autonomous AI Coding Agents (Claude Code, Cursor, Windsurf, Aider, OpenHands).
 
 ---
