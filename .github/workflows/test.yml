@@ -15,7 +15,19 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, macos-latest]
+        os: [ubuntu-latest, macos-latest, windows-latest]
+        node-version: ['20', '22']
+        version: ['latest', '0.2.4']
+        include:
+          - os: ubuntu-latest
+            node-version: '20'
+            version: 'latest'
+          - os: macos-latest
+            node-version: '22'
+            version: '0.2.4'
+          - os: windows-latest
+            node-version: '20'
+            version: 'latest'
     runs-on: ${{ matrix.os }}
     permissions:
       contents: read
@@ -26,15 +38,16 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: '20'
+          node-version: ${{ matrix.node-version }}
 
       - name: Run Setup AgentShield Action
         uses: ./
         with:
-          version: 'latest'
+          version: ${{ matrix.version }}
           air-gapped: 'true'
 
       - name: Validate agentshield command execution
+        shell: bash
         run: |
           agentshield --version
           agentshield --help

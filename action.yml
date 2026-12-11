@@ -35,6 +35,11 @@ outputs:
 runs:
   using: 'composite'
   steps:
+    - name: Set up Node.js
+      uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+      with:
+        node-version: '20'
+
     - name: Set Air-Gapped Environment Flag
       shell: bash
       run: |
@@ -58,7 +63,8 @@ runs:
       id: get-version
       shell: bash
       run: |
-        INSTALLED_VER=$(agentshield --version 2>&1 || echo "0.2.1")
+        # Fail loudly instead of masking a broken install with a fake version.
+        INSTALLED_VER=$(agentshield --version 2>&1) || { echo "❌ agentshield binary not runnable after install" >&2; exit 1; }
         echo "version=$INSTALLED_VER" >> $GITHUB_OUTPUT
         echo "✅ AgentShield v$INSTALLED_VER installed successfully."
 
