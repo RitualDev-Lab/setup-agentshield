@@ -23,6 +23,30 @@ inputs:
     description: 'Automatically run secret scan gate on the repository workspace'
     required: false
     default: 'false'
+  org-id:
+    description: 'Optional RitualDev Control Plane Organization ID for org-wide policy enforcement'
+    required: false
+    default: ''
+  token:
+    description: 'Read-only device enrollment token (shld_dev_...) from https://ritualdev.in/cloud'
+    required: false
+    default: ''
+  control-plane-url:
+    description: 'Control Plane endpoint URL'
+    required: false
+    default: 'https://shield.ritualdev.in'
+  install-dbshield:
+    description: 'Also install @ritualdev-lab/dbshield globally on the runner'
+    required: false
+    default: 'false'
+  install-ctxguard:
+    description: 'Also install @ritualdev-lab/ctxguard globally on the runner'
+    required: false
+    default: 'false'
+  sync-policy:
+    description: 'Pull org policy from control plane when org-id and token are set'
+    required: false
+    default: 'false'
 
 outputs:
   agentshield-version:
@@ -40,16 +64,26 @@ runs:
       with:
         node-version: '20'
 
-    - name: Set Air-Gapped Environment Flag
+    - name: Set Air-Gapped & Enterprise Control Plane Flags
       shell: bash
       run: |
-        if [ "${{ inputs.air-gapped }}" = "true" ]; then
+        if [ "${{ inputs.air-gapped }}" = "true" ] && [ -z "${{ inputs.org-id }}" ]; then
           echo "AGENTSHIELD_AIR_GAPPED=1" >> $GITHUB_ENV
           echo "🛡️ AgentShield running in strict Air-Gapped mode (zero outbound telemetry)."
         fi
         echo "AGENTSHIELD_STRICT_LEVEL=${{ inputs.strict-level }}" >> $GITHUB_ENV
+        if [ -n "${{ inputs.org-id }}" ] && [ -n "${{ inputs.token }}" ]; then
+          echo "AGENTSHIELD_ORG_ID=${{ inputs.org-id }}" >> $GITHUB_ENV
+          echo "AGENTSHIELD_TOKEN=${{ inputs.token }}" >> $GITHUB_ENV
+          echo "AGENTSHIELD_ENDPOINT=${{ inputs.control-plane-url }}" >> $GITHUB_ENV
+          echo "DBSHIELD_ORG_ID=${{ inputs.org-id }}" >> $GITHUB_ENV
+          echo "DBSHIELD_TOKEN=${{ inputs.token }}" >> $GITHUB_ENV
+          echo "DBSHIELD_CONTROL_PLANE_URL=${{ inputs.control-plane-url }}" >> $GITHUB_ENV
+          echo "CTXGUARD_CLOUD_TOKEN=${{ inputs.token }}" >> $GITHUB_ENV
+          echo "🔐 Configured org-wide RitualDev Control Plane env for ${{ inputs.org-id }}"
+        fi
 
-    - name: Install @ritualdev-lab/agentshield
+    - name: Install @ritualdev-lab/agentshield (and optional suite CLIs)
       shell: bash
       run: |
         VERSION="${{ inputs.version }}"
@@ -57,6 +91,25 @@ runs:
           npm install -g @ritualdev-lab/agentshield@latest
         else
           npm install -g @ritualdev-lab/agentshield@"$VERSION"
+        fi
+        if [ "${{ inputs.install-dbshield }}" = "true" ]; then
+          npm install -g @ritualdev-lab/dbshield@latest
+        fi
+        if [ "${{ inputs.install-ctxguard }}" = "true" ]; then
+          npm install -g @ritualdev-lab/ctxguard@latest
+        fi
+
+    - name: Sync Org Policy Bundle (When Enrolled)
+      if: ${{ inputs.sync-policy == 'true' && inputs.org-id != '' && inputs.token != '' }}
+      shell: bash
+      run: |
+        agentshield policy sync
+        if [ "${{ inputs.install-dbshield }}" = "true" ]; then
+          dbshield policy sync
+        fi
+        if [ "${{ inputs.install-ctxguard }}" = "true" ]; then
+          ctxguard login --org "${{ inputs.org-id }}" --url "${{ inputs.control-plane-url }}"
+          ctxguard sync
         fi
 
     - name: Verify AgentShield Installation
