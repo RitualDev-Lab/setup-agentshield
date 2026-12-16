@@ -121,6 +121,32 @@ AgentShield is architected for defense-in-depth and compliance:
 
 ---
 
+## 🏢 Zero-Touch MDM & Org-Wide Fleet Rollout (30–500 Developers)
+
+Roll out **AgentShield**, **DBShield**, and **ctxguard** across every developer laptop with **no manual `login` commands**, using a read-only `shld_dev_...` enrollment token generated in [ritualdev.in/cloud](https://ritualdev.in/cloud):
+
+| Platform | System MDM Path | Script |
+| :--- | :--- | :--- |
+| **macOS (Jamf / Kandji / Mosyle)** | `/etc/ritualdev/enroll.json` | [`mdm/macos-jamf-kandji-enroll.sh`](mdm/macos-jamf-kandji-enroll.sh) |
+| **Windows (Microsoft Intune)** | `%ProgramData%\RitualDev\enroll.json` | [`mdm/windows-intune-enroll.ps1`](mdm/windows-intune-enroll.ps1) |
+| **Linux / DevContainers** | `/etc/ritualdev/enroll.json` | [`mdm/linux-fleet-enroll.sh`](mdm/linux-fleet-enroll.sh) |
+
+**Org-Wide GitHub Actions Snippet:**
+
+```yaml
+- uses: RitualDev-Lab/setup-agentshield@v1
+  with:
+    org-id: ${{ vars.RITUALDEV_ORG_ID }}
+    token: ${{ secrets.RITUALDEV_ENROLL_TOKEN }} # shld_dev_... (read-only)
+    air-gapped: 'false'
+    install-dbshield: 'true'
+    install-ctxguard: 'true'
+    sync-policy: 'true'
+    check-leaks: 'true'
+```
+
+---
+
 ## 📄 License
 
 MIT © [RitualDev Studio](https://ritualdev.in)
